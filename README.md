@@ -1,13 +1,37 @@
 # XpPrintProxy
 
-VMware の Windows XP ゲストから PostScript を受信し、Windows 11 ホストのプリンターで印刷する C# 製のプロキシーです。
+[![Windows build and test](https://github.com/rioriost/XpPrintProxy/actions/workflows/windows.yml/badge.svg)](https://github.com/rioriost/XpPrintProxy/actions/workflows/windows.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Windows x64 版のダウンロード](https://github.com/rioriost/XpPrintProxy/releases/latest) · [日本語設定ガイド](README.ja.md) · [Windows でのテスト結果](https://github.com/rioriost/XpPrintProxy/actions/workflows/windows.yml)
+Print from a Windows XP guest to a printer installed on the Windows 11 host. XpPrintProxy accepts RAW PostScript over a VMware host-only network and uses Ghostscript's `mswinpr2` device to print through the host's Windows driver. The printer needs neither a Windows XP driver nor native PostScript support.
 
-配布用 ZIP を展開し、Windows 11 に [Ghostscript 64-bit](https://www.ghostscript.com/releases/gsdnld.html) をインストールして `setup.cmd` を実行します。実行ファイル単体ではテストページと設定補助スクリプトが含まれません。
+Windows XP 用のドライバーがないプリンターを VMware 上の XP から利用するための C# 製プロキシーです。XP のアプリケーションから通常の操作で印刷できます。
 
-## 開発者向け
+**[Windows x64 版 ZIP をダウンロード](https://github.com/rioriost/XpPrintProxy/releases/latest/download/XpPrintProxy-1.0.0-win-x64.zip)** · [日本語の詳細手順](README.ja.md) · [Releases and SHA-256 checksums](https://github.com/rioriost/XpPrintProxy/releases/latest)
 
-Windows x64 で `build.cmd` を実行すると、.NET Framework の C# コンパイラーでテストをビルドし、テストが通ると本体を生成します。テストには実プリンターも Ghostscript も不要です。プロセス起動には模擬プログラムを使います。
+## Quick start / 導入手順
 
-main への push または Actions の手動実行で、Windows ランナーがビルド、テスト、ZIP 展開後の起動確認を行います。成功した各ビルドを Actions に 30 日間保存し、初回の成功時に v1.0.0 のリリースを作成します。既存のリリースは上書きしません。
+1. Confirm the printer works on Windows 11 x64. Install [Ghostscript for Windows x64](https://www.ghostscript.com/releases/gsdnld.html) separately. Extract the release ZIP to a local folder.
+2. Use a dedicated VMware host-only adapter (usually VMnet1). Run `setup.cmd` on Windows 11, select the adapter and printer and enter the XP guest's IP address. Use `test-print.cmd` for a local A4 test.
+3. Start `receive-only.cmd` on the host. On XP, add a local printer with the following settings. See the [guide](README.ja.md) for firewall setup.
+4. Send a test page from XP. After seeing `DRY-RUN`, stop the proxy with Ctrl+C. Run `print.cmd` and resend the page to print it.
+
+| XP setting / XP 側の項目 | Value / 設定値 |
+| --- | --- |
+| Driver / ドライバー | Generic → MS Publisher Color Printer |
+| Port / ポート | Standard TCP/IP Port |
+| Destination / 接続先 | Windows 11 host-only IPv4 address |
+| Protocol / プロトコル | RAW, TCP 9100 |
+| SNMP / 双方向通信 | Off |
+
+**Security / 注意** — RAW TCP has no authentication or encryption. Use only trusted input and a dedicated host-only network. Keep Ghostscript updated. Run the proxy as a standard user. Never expose the listener to the LAN or the Internet.
+
+実行中は XP からの PostScript をホストで処理します。印刷データの送信元を信頼できる XP に限定し、物理 LAN やインターネットには公開しないでください。
+
+## Build and test
+
+Run `build.cmd` on Windows x64 using the .NET Framework 4.8 family compiler. The tests exercise configuration, loopback TCP, PostScript handling, timeouts, failure recovery and a mock renderer. They do not use a physical printer. Windows CI also verifies the extracted executable starts. The workflow retains build artifacts for 30 days and creates the versioned release on its first successful main build. It does not replace existing releases.
+
+## License
+
+[MIT License](LICENSE) © 2026 Rio Fujita. Ghostscript is an external dependency with its own [license terms](https://www.ghostscript.com/licensing/). No Ghostscript binaries or printer drivers are bundled.
