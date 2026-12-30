@@ -1,0 +1,25 @@
+%!PS-Adobe-3.0
+%%Title: XpPrintProxy - A4
+%%Pages: 1
+%%BoundingBox: 0 0 596 842
+%%EndComments
+%%Page: 1 1
+<< /PageSize [595.276 841.89] >> setpagedevice
+/mm { 72 mul 25.4 div } bind def
+0.4 setlinewidth
+15 mm 15 mm 180 mm 267 mm rectstroke
+/Helvetica-Bold findfont 22 scalefont setfont
+25 mm 257 mm moveto (XpPrintProxy) show
+/Helvetica findfont 12 scalefont setfont
+25 mm 246 mm moveto (A4  /  Windows host test  /  Ghostscript mswinpr2) show
+25 mm 225 mm moveto (This line should measure 100 mm between ticks.) show
+25 mm 215 mm moveto 100 mm 0 rlineto stroke
+0 1 10 { 10 mul 25 add mm 213 mm moveto 0 4 mm rlineto stroke } for
+25 mm 188 mm moveto (Color check) show
+0 1 1 0 setcmykcolor 25 mm 162 mm 25 mm 18 mm rectfill
+1 0 1 0 setcmykcolor 52 mm 162 mm 25 mm 18 mm rectfill
+1 1 0 0 setcmykcolor 79 mm 162 mm 25 mm 18 mm rectfill
+0 setgray 106 mm 162 mm 25 mm 18 mm rectfill
+25 mm 30 mm moveto (The frame is 15 mm from each paper edge.) show
+showpage
+%%EOF
