@@ -1,0 +1,60 @@
+name: Windows build and test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile x64 and run the local TCP and mock process tests
+        shell: cmd
+        run: call build.cmd
+      - name: Package and smoke-test the extracted application
+        shell: pwsh
+        run: ./package.ps1
+      - name: Upload verified Windows files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: XpPrintProxy-win-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: XpPrintProxy-win-x64
+          path: dist
+      - name: Verify checksums and publish the first successful build for this version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum --check SHA256SUMS.txt
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists. This build is available in Actions artifacts."
+            exit 0
+          fi
+          gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'XpPrintProxy 1.0.0 · Windows x64' \
+            --notes "Windows x64 用。ZIP を展開し、Ghostscript 64-bit 版をインストールして setup.cmd を実行してください。実機での印刷は別途確認が必要です。 [ビルドとテスト]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · $GITHUB_SHA" \
+            XpPrintProxy-1.0.0-win-x64.zip XpPrintProxy.exe SHA256SUMS.txt
